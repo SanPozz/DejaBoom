@@ -11,6 +11,16 @@
   --font-mono: var(--font-geist-mono), 'Geist Mono Fallback';
 }
 
+@layer base {
+  :where(button:not(:disabled), a[href], [role="button"]) {
+    cursor: pointer;
+  }
+
+  :where(button:disabled) {
+    cursor: not-allowed;
+  }
+}
+
 @keyframes dropdown-reveal {
   from {
     opacity: 0;
