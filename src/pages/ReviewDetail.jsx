@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { Link, useParams } from 'react-router-dom';
 
@@ -29,6 +29,19 @@ const countComments = (items) =>
     0,
   );
 
+// Actualiza un comentario aunque esté anidado en replies
+const updateComment = (items, id, changes) =>
+  items.map((comment) =>
+    comment.id === id
+      ? { ...comment, ...changes }
+      : {
+          ...comment,
+          replies: comment.replies
+            ? updateComment(comment.replies, id, changes)
+            : comment.replies,
+        },
+  );
+
 const ReviewDetail = () => {
   const { id } = useParams();
 
@@ -43,6 +56,7 @@ const ReviewDetail = () => {
 
   const [comments, setComments] = useState([]);
   const [commentsError, setCommentsError] = useState('');
+  const pendingLikes = useRef(new Set());
 
   const handleAddComment = async (content, parentId) => {
     try {
@@ -61,21 +75,44 @@ const ReviewDetail = () => {
   };
 
   const handleToggleLike = async (comment) => {
+    // Ignora clics repetidos mientras este comentario tiene una petición en curso
+    if (pendingLikes.current.has(comment.id)) return;
+    pendingLikes.current.add(comment.id);
+
+    const wasLiked = comment.likedByMe;
+    const previousLikes = comment.likes ?? 0;
+
+    // 1. La pantalla cambia al instante
+    setComments((current) =>
+      updateComment(current, comment.id, {
+        likedByMe: !wasLiked,
+        likes: previousLikes + (wasLiked ? -1 : 1),
+      }),
+    );
+    setCommentsError('');
+
     try {
-      if (comment.likedByMe) {
+      // 2. El backend se entera en segundo plano
+      if (wasLiked) {
         await unlikeComment(comment.id);
       } else {
         await likeComment(comment.id);
       }
-
-      const updatedComments = await getCommentsByReviewId(id);
-      setComments(updatedComments);
-      setCommentsError('');
     } catch (error) {
       console.error('Error al actualizar like:', error);
+
+      // 3. Si falla, vuelve al estado anterior
+      setComments((current) =>
+        updateComment(current, comment.id, {
+          likedByMe: wasLiked,
+          likes: previousLikes,
+        }),
+      );
       setCommentsError(
         error.response?.data?.error ?? 'No se pudo actualizar el like.',
       );
+    } finally {
+      pendingLikes.current.delete(comment.id);
     }
   };
 

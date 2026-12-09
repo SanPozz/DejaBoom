@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { Check, Flag, Heart, MessageCircle, Quote, Share2 } from "lucide-react"
 
 import { likeReview, unlikeReview } from "../../../services/reviews.service"
@@ -11,8 +11,15 @@ const ReviewBody = ({ review, commentsCount }) => {
 
   const [liked, setLiked] = useState(likedByMe)
   const [likesCount, setLikesCount] = useState(likes)
-  const [likePending, setLikePending] = useState(false)
   const [copied, setCopied] = useState(false)
+
+  // Estado que el servidor ya confirmó, y el que quiere ver el usuario
+  const sync = useRef({
+    inFlight: false,
+    confirmed: likedByMe,
+    confirmedLikes: likes,
+    desired: likedByMe,
+  })
 
   const handleShare = async () => {
     await navigator.clipboard?.writeText(window.location.href)
@@ -20,29 +27,45 @@ const ReviewBody = ({ review, commentsCount }) => {
     setTimeout(() => setCopied(false), 2000)
   }
 
-  const handleLike = async () => {
-    if (likePending) return
-
-    const nextLiked = !liked
-    const delta = nextLiked ? 1 : -1
-    
-    setLikePending(true)
-    setLiked(nextLiked)
-    setLikesCount((count) => count + delta)
+  const syncLike = async () => {
+    const state = sync.current
+    if (state.inFlight) return
+    state.inFlight = true
 
     try {
-      if (nextLiked) {
-        await likeReview(id)
-      } else {
-        await unlikeReview(id)
+      // Envía el estado deseado hasta que el servidor coincida con la pantalla
+      while (state.desired !== state.confirmed) {
+        const target = state.desired
+        if (target) {
+          await likeReview(id)
+        } else {
+          await unlikeReview(id)
+        }
+        state.confirmed = target
+        state.confirmedLikes += target ? 1 : -1
       }
     } catch {
-
-      setLiked(!nextLiked)
-      setLikesCount((count) => count - delta)
+      // Vuelve al último estado confirmado por el servidor
+      state.desired = state.confirmed
+      setLiked(state.confirmed)
+      setLikesCount(state.confirmedLikes)
     } finally {
-      setLikePending(false)
+      state.inFlight = false
     }
+  }
+
+  const handleLike = () => {
+    const state = sync.current
+    state.desired = !state.desired
+
+    // La pantalla cambia al instante, siempre
+    setLiked(state.desired)
+    setLikesCount(
+      state.confirmedLikes +
+        (state.desired === state.confirmed ? 0 : state.desired ? 1 : -1),
+    )
+
+    syncLike()
   }
 
   return (
@@ -57,7 +80,6 @@ const ReviewBody = ({ review, commentsCount }) => {
       <div className="flex items-center gap-2 flex-wrap px-5 sm:px-8 py-4 bg-background/40 border-t border-white/6">
         <button
           onClick={handleLike}
-          disabled={likePending}
           aria-pressed={liked}
           className={`${actionBase} ${liked ? "text-rose-400 border-rose-400/40 bg-rose-400/10" : "text-tertiary border-white/10 hover:text-rose-400 hover:border-rose-400/40"}`}
         >
