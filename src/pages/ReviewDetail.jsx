@@ -195,6 +195,7 @@ const ReviewDetail = () => {
             <main className='max-w-6xl mx-auto px-6 py-8 pb-28 lg:pb-8 grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-8 items-start'>
               <div className='space-y-8 min-w-0'>
                 <ReviewBody
+                  key={review.id}
                   review={review}
                   commentsCount={countComments(comments)}
                 />

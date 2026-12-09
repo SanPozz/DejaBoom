@@ -53,6 +53,17 @@ export const unlikeReview = async (reviewId) => {
   }
 };
 
+export const deleteReview = async (reviewId) => {
+  try {
+
+    await api.delete(`/reviews/${reviewId}`);
+
+  } catch (error) {
+    console.error("Error deleting review:", error);
+    throw error;
+  }
+};
+
 export const getPopularReviews = async () => {
   try {
     const { data } = await api.get(`/reviews/popular`);
