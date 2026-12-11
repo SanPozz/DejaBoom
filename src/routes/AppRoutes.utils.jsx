@@ -5,6 +5,9 @@ import PublicOnlyRoute from "./PublicOnlyRoute"
 import MyProfileRedirect from "./MyProfileRedirect"
 
 import LandingPage from "../pages/LandingPage"
+import Terms from "../pages/Terms"
+import Privacy from "../pages/Privacy"
+import Cookies from "../pages/Cookies"
 
 import LogIn from "../pages/LogIn"
 import Register from "../pages/Register"
@@ -24,6 +27,9 @@ const AppRoutes = () => {
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
+      <Route path="/terminos" element={<Terms />} />
+      <Route path="/privacidad" element={<Privacy />} />
+      <Route path="/cookies" element={<Cookies />} />
 
       <Route element={<PublicOnlyRoute />}>
         <Route path="/login" element={<LogIn />} />
