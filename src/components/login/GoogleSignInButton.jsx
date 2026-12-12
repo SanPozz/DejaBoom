@@ -1,8 +1,9 @@
-const GoogleSignInButton = ({ onClick }) => (
+const GoogleSignInButton = ({ onClick, disabled }) => (
   <button
     type="button"
     onClick={onClick}
-    className="cursor-pointer flex w-full items-center justify-center gap-3 rounded-lg border border-tertiary bg-background-secondary px-4 py-3 font-semibold text-secondary transition-colors duration-200 hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+    disabled={disabled}
+    className="cursor-pointer flex min-h-[50px] short:min-h-11 w-full items-center justify-center gap-3 rounded-xl border border-[#232B36] bg-background-secondary px-4 font-semibold text-secondary transition-colors duration-200 hover:border-[#3A4554] hover:bg-[#121821] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
   >
     <svg aria-hidden="true" viewBox="0 0 48 48" className="h-5 w-5">
       <path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15Z" />

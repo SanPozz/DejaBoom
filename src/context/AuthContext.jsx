@@ -1,8 +1,8 @@
-import { createContext, useState, useEffect, useContext } from "react";
-import { signInWithPopup } from "firebase/auth";
+import { createContext, useState, useEffect, useContext, useRef, useCallback } from "react";
+import { signInWithPopup, getAdditionalUserInfo} from "firebase/auth";
 import { googleProvider } from "../firebase"; 
 
-import { getMe } from "../services/auth.service";
+import { getMe, registerUser } from "../services/auth.service";
 
 import {
     onAuthStateChanged,
@@ -20,23 +20,36 @@ export function AuthProvider({ children }) {
     const [ user, setUser ] = useState(null);
     const [ loading, setLoading ] = useState(true);
 
+    // Id del último pedido de perfil: solo la respuesta más reciente actualiza el estado
+    // (evita que un getMe viejo que falló pise uno nuevo que sí funcionó).
+    const profileRequestId = useRef(0);
+
+    const refreshUser = useCallback(async () => {
+        const requestId = ++profileRequestId.current;
+        try {
+            const data = await getMe();
+            if (requestId === profileRequestId.current) setUser(data);
+            return data;
+        } catch (error) {
+            if (requestId === profileRequestId.current) setUser(null);
+            throw error;
+        }
+    }, []);
+
     useEffect(() => {
 
         const cleanup = onAuthStateChanged(auth, async (firebaseUser) => {
             if (!firebaseUser) {
+                profileRequestId.current++;
                 setUser(null);
                 setLoading(false);
                 return;
             }
 
             try {
-
-                const data = await getMe();
-                setUser(data);
-                
+                await refreshUser();
             } catch (error) {
                 console.log("No se pudo obtener el perfil", error)
-                setUser(null);
             } finally {
                 setLoading(false);
             }
@@ -45,7 +58,7 @@ export function AuthProvider({ children }) {
 
         return cleanup;
 
-    }, []);
+    }, [refreshUser]);
 
     const hasRole = (allowedRoles) => {
         if (!user || !user.role) {
@@ -58,12 +71,24 @@ export function AuthProvider({ children }) {
         return allowedRoles.includes(user.role);
     }
 
-    const login = (email, password) => {
-        return signInWithEmailAndPassword(auth, email, password);
+    // Espera a tener el perfil del backend antes de resolver, así al navegar
+    // a una ruta protegida el `user` ya está cargado.
+    const login = async (email, password) => {
+        const credential = await signInWithEmailAndPassword(auth, email, password);
+        await refreshUser();
+        return credential;
     }
 
-    const loginWithGoogle = () => {
-        return signInWithPopup(auth, googleProvider);
+    const loginWithGoogle = async () => {
+        const credential = await signInWithPopup(auth, googleProvider);
+        try {
+            await refreshUser();
+        } catch (error) {
+            if (error.response?.status !== 404) throw error;
+            await registerUser({username: credential.user.displayName});
+            await refreshUser();
+        }
+        return credential;
     }
 
     const register = (email, password) => {
@@ -75,7 +100,7 @@ export function AuthProvider({ children }) {
     }
 
     return (
-        <AuthContext.Provider value={{ user, loading, hasRole, login, loginWithGoogle, register, logout }}>
+        <AuthContext.Provider value={{ user, loading, hasRole, login, loginWithGoogle, register, logout, refreshUser }}>
             {children}
         </AuthContext.Provider>
     );

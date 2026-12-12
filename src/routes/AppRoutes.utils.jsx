@@ -9,8 +9,7 @@ import Terms from "../pages/Terms"
 import Privacy from "../pages/Privacy"
 import Cookies from "../pages/Cookies"
 
-import LogIn from "../pages/LogIn"
-import Register from "../pages/Register"
+import Auth from "../pages/Auth"
 
 import Home from "../pages/Home"
 import GameDetail from "../pages/GameDetail"
@@ -32,8 +31,8 @@ const AppRoutes = () => {
       <Route path="/cookies" element={<Cookies />} />
 
       <Route element={<PublicOnlyRoute />}>
-        <Route path="/login" element={<LogIn />} />
-        <Route path="/register" element={<Register />} />
+        <Route path="/login" element={<Auth />} />
+        <Route path="/register" element={<Auth />} />
       </Route>
 
       <Route element={<ProtectedRoute allowedRoles={['USER']} />}>

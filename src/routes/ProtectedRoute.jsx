@@ -17,7 +17,7 @@ const ProtectedRoute = ({ allowedRoles }) => {
 
     if (!user) return <Navigate to="/login" state={{from: location}} replace />
 
-    if (allowedRoles && !hasRole(allowedRoles)) return <Navigate to='403' replace />
+    if (allowedRoles && !hasRole(allowedRoles)) return <Navigate to='/403' replace />
 
 
 

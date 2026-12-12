@@ -21,6 +21,106 @@
   }
 }
 
+/* Login / registro */
+
+/* Escritorio con poca altura (notebooks ~1366x768): se compacta para evitar scroll */
+@custom-variant short (@media (min-width: 1024px) and (max-height: 860px));
+
+@keyframes auth-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes auth-glow {
+  0%, 100% { opacity: .55; }
+  50% { opacity: .9; }
+}
+
+.auth-up {
+  animation: auth-up 450ms cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.auth-glow {
+  animation: auth-glow 6s ease-in-out infinite;
+}
+
+.auth-input {
+  height: 50px;
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid #232B36;
+  background: var(--color-background-secondary);
+  padding: 0 16px;
+  /* 16px evita que iOS haga zoom al enfocar el campo */
+  font-size: 16px;
+  color: var(--color-secondary);
+  outline: none;
+  transition: border-color .2s, box-shadow .2s;
+}
+
+.auth-input::placeholder { color: #5F6978; }
+.auth-input:focus { border-color: var(--color-primary); box-shadow: 0 0 0 4px rgba(103, 228, 91, .14); }
+.auth-input[aria-invalid="true"] { border-color: #F2555A; box-shadow: 0 0 0 4px rgba(242, 85, 90, .14); }
+
+@media (min-width: 1024px) and (max-height: 860px) {
+  .auth-input { height: 44px; font-size: 15px; }
+}
+
+/* Cambio entre formularios: el que sale se desliza hacia un lado y el nuevo entra desde el otro */
+@keyframes auth-form-in-right {
+  from { opacity: 0; transform: translateX(32px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes auth-form-in-left {
+  from { opacity: 0; transform: translateX(-32px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes auth-form-out-left {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateX(-32px); }
+}
+
+@keyframes auth-form-out-right {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateX(32px); }
+}
+
+@keyframes auth-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes auth-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+.auth-form-in-right { animation: auth-form-in-right 340ms cubic-bezier(.2, .8, .2, 1) both; }
+.auth-form-in-left { animation: auth-form-in-left 340ms cubic-bezier(.2, .8, .2, 1) both; }
+.auth-form-out-left { animation: auth-form-out-left 160ms ease-in both; }
+.auth-form-out-right { animation: auth-form-out-right 160ms ease-in both; }
+
+.auth-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(139, 147, 159, 0.35) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-up,
+  .auth-glow {
+    animation: none;
+  }
+
+  /* Solo fundido (sin desplazamiento); tiene que seguir siendo una animación
+     porque el cambio de formulario espera a que termine la salida */
+  .auth-form-in-right,
+  .auth-form-in-left { animation: auth-fade 120ms ease both; }
+  .auth-form-out-left,
+  .auth-form-out-right { animation: auth-fade-out 120ms ease both; }
+}
+
 @keyframes dropdown-reveal {
   from {
     opacity: 0;
